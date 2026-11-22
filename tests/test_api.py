@@ -14,6 +14,12 @@ def test_root_returns_api_message_and_version():
     }
 
 
+def test_version_endpoint():
+    response = client.get("/version")
+    assert response.status_code == 200
+    assert response.json() == {"version": "1.0.0"}
+
+
 def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200
