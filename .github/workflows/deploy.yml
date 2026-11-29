@@ -1,0 +1,59 @@
+name: Despliegue Kubernetes en kind
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión de la imagen publicada en GHCR"
+        required: true
+        type: choice
+        options:
+          - v1.0.0
+          - v2.0.0
+        default: v2.0.0
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    name: Desplegar en staging
+    runs-on: [self-hosted, Windows, X64]
+    environment: staging
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Comprobar herramientas y clúster
+        shell: powershell
+        run: |
+          docker info
+          kind get clusters
+          kubectl config use-context kind-devops-clase
+          kubectl get nodes
+          kubectl get namespace staging
+
+      - name: Descargar imagen de GHCR
+        shell: powershell
+        run: |
+          docker pull ghcr.io/idgs-1003-23001518/act14-docker-github:${{ inputs.version }}
+
+      - name: Preparar imagen local para kind
+        shell: powershell
+        run: |
+          docker tag ghcr.io/idgs-1003-23001518/act14-docker-github:${{ inputs.version }} tienda-api:${{ inputs.version }}
+          kind load docker-image tienda-api:${{ inputs.version }} --name devops-clase
+
+      - name: Aplicar manifiestos y desplegar
+        shell: powershell
+        run: |
+          kubectl apply -n staging -f k8s/deployment.yaml
+          kubectl apply -n staging -f k8s/service.yaml
+          kubectl set image deployment/tienda-api tienda=tienda-api:${{ inputs.version }} -n staging
+
+      - name: Verificar despliegue
+        shell: powershell
+        run: |
+          kubectl rollout status deployment/tienda-api -n staging --timeout=120s
+          kubectl get pods,deployments,services -n staging
+          kubectl get endpoints tienda-service -n staging
