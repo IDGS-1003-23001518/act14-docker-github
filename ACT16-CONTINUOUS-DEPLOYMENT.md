@@ -29,6 +29,8 @@ En el repositorio GitHub abre **Settings > Actions > Runners > New self-hosted r
 
 El runner debe ejecutarse en el mismo usuario de Windows que tiene Docker Desktop, kind y kubectl configurados, y debe poder usar el clúster `kind-devops-clase`. Comprueba en GitHub que aparece **Idle/Online** antes de lanzar el workflow. Si `run.cmd` no se encuentra, vuelve a la carpeta donde descargaste el runner; no es un comando global.
 
+Los comandos del workflow usan el shell CMD para no depender de la política de ejecución de PowerShell de Windows. No es necesario debilitar esa política para ejecutar el despliegue.
+
 ## Publicar y ejecutar el workflow
 
 Guarda y publica `k8s/deployment.yaml`, `k8s/service.yaml`, y `.github/workflows/deploy.yml` en `master`. En GitHub abre **Actions > Despliegue Kubernetes en kind > Run workflow**, selecciona `v1.0.0` o `v2.0.0` y ejecuta. El runner descarga la imagen pública `ghcr.io/idgs-1003-23001518/act14-docker-github:<version>`.
